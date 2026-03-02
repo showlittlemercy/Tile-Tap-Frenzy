@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tile Tap Frenzy</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6b35 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .animated-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .floating-shape {
+            position: absolute;
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .shape-circle {
+            border-radius: 50%;
+            background: white;
+        }
+
+        .shape-square {
+            background: white;
+            transform: rotate(45deg);
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #ff6b35;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            color: #ff8c00;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6b35 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .game-area {
+            width: 100%;
+            height: 400px;
+            background: #f5f5f5;
+            border: 3px solid #ff8c00;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        .tile {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6b35 100%);
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+            transition: all 0.1s ease;
+            user-select: none;
+            border: 2px solid #ff4500;
+        }
+
+        .tile:hover {
+            transform: scale(1.1);
+        }
+
+        .tile:active {
+            transform: scale(0.95);
+        }
+
+        .tile.fade-out {
+            animation: fadeOut 0.3s ease-out;
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.3);
+            }
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            70% {
+                transform: scale(1.15);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .tile.pop-in {
+            animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6b35 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 107, 53, 0.4);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-over {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .game-over-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .game-over-content h2 {
+            color: #ff6b35;
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+
+        .game-over-content p {
+            color: #333;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .final-score {
+            color: #ff8c00;
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .final-level {
+            color: #666;
+            font-size: 1rem;
+            margin-bottom: 30px;
+        }
+
+        .game-over-content button {
+            margin-top: 20px;
+        }
+
+        .difficulty-indicator {
+            margin-top: 5px;
+            font-size: 0.8rem;
+            color: #ff8c00;
+            font-weight: bold;
+        }
+
+        .how-to-play-btn {
+            background: #ff8c00;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-bottom: 20px;
+            align-self: center;
+            transition: all 0.3s ease;
+        }
+
+        .how-to-play-btn:hover {
+            background: #ff6b35;
+            transform: scale(1.05);
+        }
+
+        .how-to-play-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .how-to-play-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        .how-to-play-content h2 {
+            color: #ff6b35;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .how-to-play-content .instruction {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-left: 4px solid #ff8c00;
+            border-radius: 5px;
+        }
+
+        .how-to-play-content .instruction h3 {
+            color: #ff8c00;
+            margin-bottom: 8px;
+        }
+
+        .how-to-play-content .instruction p {
+            color: #333;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .close-how-to {
+            background: #ff8c00;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        .close-how-to:hover {
+            background: #ff6b35;
+        }
+
+        .creator-footer {
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6b35 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .creator-footer h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .creator-message {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            opacity: 0.95;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .contact-link {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .contact-link:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: white;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .social-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            color: white;
+            text-decoration: none;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .social-link:hover {
+            background: rgba(255, 255, 255, 0.4);
+            transform: translateY(-3px);
+            border-color: white;
+        }
+
+        .copyright {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .link-animation-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6b35 100%);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            animation: slideInFull 0.5s ease-out;
+        }
+
+        @keyframes slideInFull {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideOutFull {
+            from {
+                transform: translateX(0);
+            }
+            to {
+                transform: translateX(100%);
+            }
+        }
+
+        .link-animation-overlay.closing {
+            animation: slideOutFull 0.5s ease-out forwards;
+        }
+
+        .link-animation-content {
+            text-align: center;
+            color: white;
+        }
+
+        .link-animation-content h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            animation: bounce 1s ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .game-area {
+                height: 350px;
+                margin-bottom: 20px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 10px;
+                margin-bottom: 20px;
+            }
+
+            .stat-box {
+                padding: 15px;
+            }
+
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .tile {
+                width: 50px;
+                height: 50px;
+                font-size: 1.2rem;
+            }
+
+            button {
+                padding: 12px 30px;
+                font-size: 0.9rem;
+            }
+
+            .game-over-content {
+                padding: 30px 20px;
+            }
+
+            .game-over-content h2 {
+                font-size: 1.5rem;
+            }
+
+            .final-score {
+                font-size: 2.5rem;
+            }
+
+            .how-to-play-content {
+                padding: 25px;
+                max-width: 90vw;
+            }
+
+            .creator-footer {
+                padding: 20px;
+            }
+
+            .creator-message {
+                font-size: 0.85rem;
+            }
+
+            .social-links {
+                gap: 8px;
+            }
+
+            .social-link {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .subtitle {
+                font-size: 0.9rem;
+            }
+
+            .game-area {
+                height: 300px;
+            }
+
+            .stat-box {
+                padding: 12px;
+            }
+
+            .stat-value {
+                font-size: 1.3rem;
+            }
+
+            .stat-label {
+                font-size: 0.7rem;
+            }
+
+            .tile {
+                width: 45px;
+                height: 45px;
+                font-size: 1rem;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 0.8rem;
+            }
+
+            .creator-footer {
+                padding: 15px;
+            }
+
+            .creator-message {
+                font-size: 0.8rem;
+            }
+
+            .contact-item {
+                font-size: 0.8rem;
+            }
+
+            .social-link {
+                width: 35px;
+                height: 35px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="animated-bg" id="animatedBg"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🎮 Tile Tap Frenzy</h1>
+            <p class="subtitle">Tap the tiles before they vanish!</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">Score</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Level</div>
+                <div class="stat-value" id="level">1</div>
+                <div class="difficulty-indicator" id="difficulty"></div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Best</div>
+                <div class="stat-value" id="best">0</div>
+            </div>
+        </div>
+
+        <div class="game-area" id="gameArea"></div>
+
+        <div class="controls">
+            <button id="startBtn" onclick="startGame()">Start Game</button>
+            <button id="pauseBtn" onclick="togglePause()" disabled>Pause</button>
+            <button id="resetBtn" onclick="resetGame()">Reset</button>
+            <button class="how-to-play-btn" onclick="openHowToPlay()">📖 How to Play</button>
+        </div>
+
+        <div class="creator-footer">
+            <h3>👨‍💻 Creator: Priyanshu</h3>
+            <p class="creator-message">Hey! It's Priyanshu. I created this game for you! If you liked this game or have any suggestions, please feel free to reach out to me. Your feedback is invaluable! 🎮✨</p>
+            
+            <div class="contact-info">
+                <div class="contact-item">
+                    📧 Email: <a href="#" class="contact-link" onclick="openLinkWithAnimation('mailto:showlittlemercy@gmail.com')">showlittlemercy@gmail.com</a>
+                </div>
+            </div>
+
+            <div class="social-links">
+                <a href="#" class="social-link" onclick="openLinkWithAnimation('https://www.instagram.com/showlittlemercy/')" title="Instagram">📱</a>
+                <a href="#" class="social-link" onclick="openLinkWithAnimation('https://www.linkedin.com/in/priyanshu-thakur-a47774360/')" title="LinkedIn">💼</a>
+                <a href="#" class="social-link" onclick="openLinkWithAnimation('https://showlittlemercy.github.io/Priyanshu-FULLSTACKDEVELOPER-PORTFOLIO/')" title="Portfolio">🌐</a>
+            </div>
+
+            <div class="copyright">
+                © 2026 Priyanshu. All rights reserved. | Made with ❤️ for fun!
+            </div>
+        </div>
+    </div>
+
+    <div class="how-to-play-modal" id="howToPlayModal">
+        <div class="how-to-play-content">
+            <h2>📖 How to Play Tile Tap Frenzy</h2>
+            
+            <div class="instruction">
+                <h3>🎯 Objective</h3>
+                <p>Tap as many tiles as you can before they disappear! Each tile you tap earns you points.</p>
+            </div>
+
+            <div class="instruction">
+                <h3>⚡ Gameplay</h3>
+                <p>
+                    • Tiles appear randomly on the game area<br>
+                    • Each tap gives you 10 points<br>
+                    • You have unlimited time to tap the tiles<br>
+                    • If a tile disappears before you tap it, the game ends!
+                </p>
+            </div>
+
+            <div class="instruction">
+                <h3>📈 Difficulty Levels</h3>
+                <p>
+                    • <strong>🟢 Easy (Level 1-3)</strong>: 3 tiles, 3 seconds each<br>
+                    • <strong>🟡 Medium (Level 4-6)</strong>: More tiles, 2-2.5 seconds each<br>
+                    • <strong>🔴 Hard (Level 7+)</strong>: Maximum tiles, 1-1.5 seconds each
+                </p>
+            </div>
+
+            <div class="instruction">
+                <h3>🎮 Controls</h3>
+                <p>
+                    • <strong>Start Game</strong>: Begin a new game<br>
+                    • <strong>Pause</strong>: Pause the game (tap to resume)<br>
+                    • <strong>Reset</strong>: Reset score and level to start fresh<br>
+                    • <strong>Tap Tiles</strong>: Click or tap any tile to score points
+                </p>
+            </div>
+
+            <div class="instruction">
+                <h3>💡 Tips</h3>
+                <p>
+                    • Stay focused and react quickly!<br>
+                    • Watch for patterns to predict tile positions<br>
+                    • Practice to improve your reflexes<br>
+                    • Try to beat your best score!
+                </p>
+            </div>
+
+            <button class="close-how-to" onclick="closeHowToPlay()">Got it! 👍</button>
+        </div>
+    </div>
+
+    <div class="link-animation-overlay" id="linkAnimationOverlay">
+
+    <div class="game-over" id="gameOverModal">
+        <div class="game-over-content">
+            <h2>Game Over!</h2>
+            <p>You made it to Level <span id="finalLevel">1</span></p>
+            <div class="final-score" id="finalScore">0</div>
+            <div class="final-level">You missed a tile! Try again! 🎯</div>
+            <button onclick="startGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Create animated background
+        function createAnimatedBackground() {
+            const bg = document.getElementById('animatedBg');
+            const shapes = [];
+            
+            for (let i = 0; i < 8; i++) {
+                const shape = document.createElement('div');
+                shape.className = 'floating-shape ' + (Math.random() > 0.5 ? 'shape-circle' : 'shape-square');
+                
+                const size = Math.random() * 100 + 50;
+                shape.style.width = size + 'px';
+                shape.style.height = size + 'px';
+                shape.style.left = Math.random() * 100 + '%';
+                shape.style.top = Math.random() * 100 + '%';
+                
+                const duration = Math.random() * 30 + 20;
+                const delay = Math.random() * 10;
+                
+                shape.style.animation = `float ${duration}s infinite linear ${delay}s`;
+                
+                bg.appendChild(shape);
+                shapes.push(shape);
+            }
+        }
+
+        // Add float animation dynamically
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes float {
+                0% {
+                    transform: translateY(0px) translateX(0px) rotate(0deg);
+                    opacity: 0.1;
+                }
+                25% {
+                    transform: translateY(-50px) translateX(30px) rotate(90deg);
+                    opacity: 0.15;
+                }
+                50% {
+                    transform: translateY(-100px) translateX(0px) rotate(180deg);
+                    opacity: 0.1;
+                }
+                75% {
+                    transform: translateY(-50px) translateX(-30px) rotate(270deg);
+                    opacity: 0.15;
+                }
+                100% {
+                    transform: translateY(0px) translateX(0px) rotate(360deg);
+                    opacity: 0.1;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // How to Play Modal
+        function openHowToPlay() {
+            document.getElementById('howToPlayModal').style.display = 'flex';
+        }
+
+        function closeHowToPlay() {
+            document.getElementById('howToPlayModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('howToPlayModal').addEventListener('click', (e) => {
+            if (e.target.id === 'howToPlayModal') {
+                closeHowToPlay();
+            }
+        });
+
+        // Link Animation
+        function openLinkWithAnimation(url) {
+            const overlay = document.getElementById('linkAnimationOverlay');
+            const content = document.createElement('div');
+            content.className = 'link-animation-content';
+            content.innerHTML = '<h2>Opening... ✈️</h2>';
+            
+            overlay.innerHTML = '';
+            overlay.appendChild(content);
+            overlay.style.display = 'flex';
+            
+            setTimeout(() => {
+                overlay.classList.add('closing');
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    overlay.classList.remove('closing');
+                    window.open(url, '_blank');
+                }, 500);
+            }, 1500);
+        }
+
+        const gameArea = document.getElementById('gameArea');
+        const scoreDisplay = document.getElementById('score');
+        const levelDisplay = document.getElementById('level');
+        const bestDisplay = document.getElementById('best');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const difficultyIndicator = document.getElementById('difficulty');
+
+        let score = 0;
+        let level = 1;
+        let gameActive = false;
+        let gamePaused = false;
+        let tileCount = 3;
+        let tileLifetime = 3000;
+        let tilesSpawned = 0;
+        let tilesClicked = 0;
+        let bestScore = localStorage.getItem('bestScore') || 0;
+
+        bestDisplay.textContent = bestScore;
+
+        function updateDifficulty() {
+            const diffText = level <= 3 ? '🟢 Easy' : level <= 6 ? '🟡 Medium' : '🔴 Hard';
+            difficultyIndicator.textContent = diffText;
+        }
+
+        function startGame() {
+            gameArea.innerHTML = '';
+            score = 0;
+            level = 1;
+            tileCount = 3;
+            tileLifetime = 3000;
+            tilesSpawned = 0;
+            tilesClicked = 0;
+            gameActive = true;
+            gamePaused = false;
+            gameOverModal.style.display = 'none';
+
+            scoreDisplay.textContent = score;
+            levelDisplay.textContent = level;
+            updateDifficulty();
+
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+
+            spawnTiles();
+            gameLoop();
+        }
+
+        function togglePause() {
+            if (!gameActive) return;
+            gamePaused = !gamePaused;
+            pauseBtn.textContent = gamePaused ? 'Resume' : 'Pause';
+            if (!gamePaused) {
+                gameLoop();
+            }
+        }
+
+        function resetGame() {
+            gameActive = false;
+            gamePaused = false;
+            gameArea.innerHTML = '';
+            score = 0;
+            level = 1;
+            scoreDisplay.textContent = score;
+            levelDisplay.textContent = level;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            pauseBtn.textContent = 'Pause';
+            updateDifficulty();
+        }
+
+        function spawnTiles() {
+            if (!gameActive || gamePaused) return;
+
+            const currentTilesToSpawn = Math.min(tileCount, 8);
+            for (let i = 0; i < currentTilesToSpawn; i++) {
+                createTile();
+            }
+        }
+
+        function createTile() {
+            const tile = document.createElement('div');
+            tile.className = 'tile pop-in';
+
+            const maxX = gameArea.offsetWidth - 70;
+            const maxY = gameArea.offsetHeight - 70;
+
+            const x = Math.random() * maxX;
+            const y = Math.random() * maxY;
+
+            tile.style.left = x + 'px';
+            tile.style.top = y + 'px';
+            tile.textContent = '✦';
+
+            tile.onclick = (e) => {
+                e.stopPropagation();
+                if (!gameActive || gamePaused) return;
+                
+                score += 10;
+                tilesClicked++;
+                scoreDisplay.textContent = score;
+
+                tile.classList.add('fade-out');
+                setTimeout(() => tile.remove(), 300);
+
+                // Level up every 5 successful tiles
+                if (tilesClicked % 5 === 0) {
+                    level++;
+                    tileCount = Math.min(3 + Math.floor(level / 2), 8);
+                    tileLifetime = Math.max(1000, 3000 - level * 150);
+                    levelDisplay.textContent = level;
+                    updateDifficulty();
+                }
+            };
+
+            gameArea.appendChild(tile);
+            tilesSpawned++;
+
+            setTimeout(() => {
+                if (tile.parentElement && gameActive && !gamePaused) {
+                    endGame();
+                }
+            }, tileLifetime);
+        }
+
+        function gameLoop() {
+            if (!gameActive || gamePaused) return;
+
+            // Randomly spawn new tiles
+            if (Math.random() < 0.3) {
+                createTile();
+            }
+
+            setTimeout(gameLoop, 500);
+        }
+
+        function endGame() {
+            gameActive = false;
+            pauseBtn.disabled = true;
+            startBtn.disabled = false;
+            pauseBtn.textContent = 'Pause';
+
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('bestScore', bestScore);
+                bestDisplay.textContent = bestScore;
+            }
+
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = level;
+            gameOverModal.style.display = 'flex';
+        }
+
+        // Load best score on page load and create animated background
+        window.onload = () => {
+            updateDifficulty();
+            createAnimatedBackground();
+        };
+    </script>
+</body>
+</html>
